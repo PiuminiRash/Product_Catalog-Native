@@ -4,6 +4,9 @@ import com.treinetic.product_catelog_native.data.model.Product
 import com.treinetic.product_catelog_native.data.repository.ProductRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -15,17 +18,25 @@ fun product(id: Int, title: String = "Product $id") =
     Product(id, title, "Description", "category", 10.0, 4.0, "https://example.com/$id.png")
 
 class FakeProductRepository : ProductRepository {
-    var products: List<Product> = emptyList()
+    var remote: List<Product> = emptyList()
     var failure: Throwable? = null
 
-    override suspend fun getProducts(): List<Product> {
+    val saved = MutableStateFlow<List<Product>>(emptyList())
+
+    override val products: Flow<List<Product>> = saved
+
+    override fun observeProduct(id: Int): Flow<Product?> =
+        saved.map { list -> list.find { it.id == id } }
+
+    override suspend fun refreshProducts() {
         failure?.let { throw it }
-        return products
+        saved.value = remote
     }
 
-    override suspend fun getProductById(id: Int): Product? {
+    override suspend fun refreshProduct(id: Int) {
         failure?.let { throw it }
-        return products.find { it.id == id }
+        val product = remote.find { it.id == id } ?: return
+        saved.value = saved.value.filterNot { it.id == id } + product
     }
 }
 

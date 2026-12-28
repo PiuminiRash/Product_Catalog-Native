@@ -44,7 +44,7 @@ import com.treinetic.product_catelog_native.ui.components.ProductImage
 @Composable
 fun ProductListScreen(
     onProductClick: (Int) -> Unit,
-    viewModel: ProductListViewModel = viewModel(),
+    viewModel: ProductListViewModel = viewModel(factory = ProductListViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -71,10 +71,10 @@ fun ProductListScreen(
             is ProductListUiState.Error -> MessageView(
                 message = stringResource(state.error.messageRes),
                 modifier = contentModifier,
-                onRetry = viewModel::load,
+                onRetry = viewModel::refresh,
             )
-            is ProductListUiState.Empty -> PullToRefreshBox(
-                isRefreshing = state.isRefreshing,
+            ProductListUiState.Empty -> PullToRefreshBox(
+                isRefreshing = false,
                 onRefresh = viewModel::refresh,
                 modifier = contentModifier,
             ) {

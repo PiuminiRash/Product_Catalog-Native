@@ -39,7 +39,7 @@ import com.treinetic.product_catelog_native.ui.components.ProductImage
 @Composable
 fun ProductDetailScreen(
     onBackClick: () -> Unit,
-    viewModel: ProductDetailViewModel = viewModel(),
+    viewModel: ProductDetailViewModel = viewModel(factory = ProductDetailViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 

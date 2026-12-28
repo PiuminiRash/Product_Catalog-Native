@@ -18,21 +18,31 @@ class ProductListViewModelTest {
 
     @Test
     fun load_success() {
-        repository.products = listOf(product(1))
+        repository.remote = listOf(product(1))
         val state = ProductListViewModel(repository).uiState.value
         assertEquals(ProductListUiState.Success(listOf(product(1))), state)
     }
 
     @Test
     fun load_noProducts_isEmpty() {
-        assertEquals(ProductListUiState.Empty(), ProductListViewModel(repository).uiState.value)
+        assertEquals(ProductListUiState.Empty, ProductListViewModel(repository).uiState.value)
     }
 
     @Test
-    fun load_noInternet_isError() {
+    fun noInternet_nothingSaved_isError() {
         repository.failure = IOException()
         assertEquals(
             ProductListUiState.Error(DataError.NO_INTERNET),
+            ProductListViewModel(repository).uiState.value,
+        )
+    }
+
+    @Test
+    fun noInternet_showsSavedProducts() {
+        repository.saved.value = listOf(product(1))
+        repository.failure = IOException()
+        assertEquals(
+            ProductListUiState.Success(listOf(product(1)), refreshError = DataError.NO_INTERNET),
             ProductListViewModel(repository).uiState.value,
         )
     }
@@ -42,20 +52,8 @@ class ProductListViewModelTest {
         repository.failure = IOException()
         val viewModel = ProductListViewModel(repository)
         repository.failure = null
-        repository.products = listOf(product(1))
-        viewModel.load()
-        assertEquals(ProductListUiState.Success(listOf(product(1))), viewModel.uiState.value)
-    }
-
-    @Test
-    fun refresh_failure_keepsProductsAndReportsError() {
-        repository.products = listOf(product(1))
-        val viewModel = ProductListViewModel(repository)
-        repository.failure = IOException()
+        repository.remote = listOf(product(1))
         viewModel.refresh()
-        assertEquals(
-            ProductListUiState.Success(listOf(product(1)), refreshError = DataError.NO_INTERNET),
-            viewModel.uiState.value,
-        )
+        assertEquals(ProductListUiState.Success(listOf(product(1))), viewModel.uiState.value)
     }
 }

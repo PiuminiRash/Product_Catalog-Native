@@ -15,7 +15,7 @@ class ProductDetailViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val repository = FakeProductRepository().apply { products = listOf(product(2)) }
+    private val repository = FakeProductRepository().apply { remote = listOf(product(2)) }
 
     private fun viewModelFor(productId: Int) =
         ProductDetailViewModel(SavedStateHandle(mapOf("productId" to productId)), repository)
@@ -31,8 +31,15 @@ class ProductDetailViewModelTest {
     }
 
     @Test
-    fun noInternet_isError() {
+    fun noInternet_nothingSaved_isError() {
         repository.failure = IOException()
         assertEquals(ProductDetailUiState.Error(DataError.NO_INTERNET), viewModelFor(2).uiState.value)
+    }
+
+    @Test
+    fun noInternet_showsSavedProduct() {
+        repository.saved.value = listOf(product(2))
+        repository.failure = IOException()
+        assertEquals(ProductDetailUiState.Success(product(2)), viewModelFor(2).uiState.value)
     }
 }

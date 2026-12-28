@@ -12,7 +12,7 @@ sealed interface ProductListUiState {
         val refreshError: DataError? = null,
     ) : ProductListUiState
 
-    data class Empty(val isRefreshing: Boolean = false) : ProductListUiState
+    data object Empty : ProductListUiState
 
     data class Error(val error: DataError) : ProductListUiState
 }
