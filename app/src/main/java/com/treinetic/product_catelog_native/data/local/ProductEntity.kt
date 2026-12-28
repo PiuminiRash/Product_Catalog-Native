@@ -19,3 +19,8 @@ data class ProductEntity(
 
 fun Product.toEntity() =
     ProductEntity(id, title, description, category, price, rating, thumbnail)
+
+@Entity(tableName = "favorites")
+data class FavoriteEntity(
+    @PrimaryKey val productId: Int,
+)

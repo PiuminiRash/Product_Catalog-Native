@@ -56,4 +56,15 @@ class ProductListViewModelTest {
         viewModel.refresh()
         assertEquals(ProductListUiState.Success(listOf(product(1))), viewModel.uiState.value)
     }
+
+    @Test
+    fun toggleFavorite_marksProduct() {
+        repository.remote = listOf(product(1))
+        val viewModel = ProductListViewModel(repository)
+        viewModel.toggleFavorite(1)
+        assertEquals(
+            ProductListUiState.Success(listOf(product(1)), favoriteIds = setOf(1)),
+            viewModel.uiState.value,
+        )
+    }
 }

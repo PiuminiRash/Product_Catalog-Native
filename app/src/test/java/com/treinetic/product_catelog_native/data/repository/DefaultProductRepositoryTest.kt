@@ -1,5 +1,6 @@
 package com.treinetic.product_catelog_native.data.repository
 
+import com.treinetic.product_catelog_native.data.local.FavoriteEntity
 import com.treinetic.product_catelog_native.data.local.ProductDao
 import com.treinetic.product_catelog_native.data.local.ProductEntity
 import com.treinetic.product_catelog_native.data.remote.ProductApi
@@ -7,6 +8,7 @@ import com.treinetic.product_catelog_native.data.remote.ProductDto
 import com.treinetic.product_catelog_native.data.remote.ProductsResponse
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
@@ -38,14 +40,23 @@ private fun httpError(code: Int) = HttpException(Response.error<Any>(code, "".to
 
 private class FakeDao : ProductDao {
     private val rows = MutableStateFlow<Map<Int, ProductEntity>>(emptyMap())
+    private val favoriteRows = MutableStateFlow<Set<Int>>(emptySet())
 
     override fun observeProducts() = rows.map { it.values.sortedBy(ProductEntity::id) }
     override fun observeProduct(id: Int) = rows.map { it[id] }
+    override fun observeFavorites() =
+        combine(rows, favoriteRows) { all, ids -> all.values.filter { it.id in ids } }
+    override fun observeFavoriteIds() = favoriteRows.map { it.toList() }
     override suspend fun upsertProducts(products: List<ProductEntity>) {
         rows.value = rows.value + products.associateBy { it.id }
     }
     override suspend fun deleteProducts() { rows.value = emptyMap() }
     override suspend fun deleteProduct(id: Int) { rows.value = rows.value - id }
+    override suspend fun isFavorite(id: Int) = id in favoriteRows.value
+    override suspend fun addFavorite(favorite: FavoriteEntity) {
+        favoriteRows.value = favoriteRows.value + favorite.productId
+    }
+    override suspend fun removeFavorite(id: Int) { favoriteRows.value = favoriteRows.value - id }
 }
 
 class DefaultProductRepositoryTest {
@@ -97,6 +108,22 @@ class DefaultProductRepositoryTest {
         api.list = null
         repository.refreshProducts()
         assertEquals(listOf("Product 1"), savedTitles())
+    }
+
+    @Test
+    fun refresh_keepsFavorites() = runTest {
+        api.list = listOf(dto(1), dto(2))
+        repository.refreshProducts()
+        repository.toggleFavorite(2)
+        repository.refreshProducts()
+        assertEquals(listOf(2), repository.favorites.first().map { it.id })
+    }
+
+    @Test
+    fun toggleFavorite_twice_removesIt() = runTest {
+        repository.toggleFavorite(1)
+        repository.toggleFavorite(1)
+        assertTrue(repository.favoriteIds.first().isEmpty())
     }
 
     @Test

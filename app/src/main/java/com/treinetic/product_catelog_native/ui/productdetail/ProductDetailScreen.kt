@@ -32,6 +32,7 @@ import com.treinetic.product_catelog_native.R
 import com.treinetic.product_catelog_native.data.model.Product
 import com.treinetic.product_catelog_native.ui.common.LoadingView
 import com.treinetic.product_catelog_native.ui.common.MessageView
+import com.treinetic.product_catelog_native.ui.components.FavoriteButton
 import com.treinetic.product_catelog_native.ui.components.PriceAndRating
 import com.treinetic.product_catelog_native.ui.components.ProductImage
 
@@ -52,6 +53,14 @@ fun ProductDetailScreen(
                         Icon(
                             painter = painterResource(R.drawable.ic_arrow_back),
                             contentDescription = stringResource(R.string.back),
+                        )
+                    }
+                },
+                actions = {
+                    (uiState as? ProductDetailUiState.Success)?.let { state ->
+                        FavoriteButton(
+                            isFavorite = state.isFavorite,
+                            onClick = viewModel::toggleFavorite,
                         )
                     }
                 },

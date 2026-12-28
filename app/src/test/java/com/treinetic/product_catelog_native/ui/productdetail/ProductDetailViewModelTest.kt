@@ -42,4 +42,14 @@ class ProductDetailViewModelTest {
         repository.failure = IOException()
         assertEquals(ProductDetailUiState.Success(product(2)), viewModelFor(2).uiState.value)
     }
+
+    @Test
+    fun toggleFavorite_marksProduct() {
+        val viewModel = viewModelFor(2)
+        viewModel.toggleFavorite()
+        assertEquals(
+            ProductDetailUiState.Success(product(2), isFavorite = true),
+            viewModel.uiState.value,
+        )
+    }
 }

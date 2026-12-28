@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 
 sealed interface ProductDetailUiState {
     data object Loading : ProductDetailUiState
-    data class Success(val product: Product) : ProductDetailUiState
+    data class Success(val product: Product, val isFavorite: Boolean = false) : ProductDetailUiState
     data object NotFound : ProductDetailUiState
     data class Error(val error: DataError) : ProductDetailUiState
 }
@@ -39,10 +39,11 @@ class ProductDetailViewModel(
 
     val uiState: StateFlow<ProductDetailUiState> = combine(
         repository.observeProduct(productId),
+        repository.favoriteIds,
         loadStatus,
-    ) { product, status ->
+    ) { product, ids, status ->
         when {
-            product != null -> ProductDetailUiState.Success(product)
+            product != null -> ProductDetailUiState.Success(product, productId in ids)
             status.isLoading -> ProductDetailUiState.Loading
             status.error != null -> ProductDetailUiState.Error(status.error)
             else -> ProductDetailUiState.NotFound
@@ -65,6 +66,10 @@ class ProductDetailViewModel(
                 loadStatus.value = LoadStatus(isLoading = false, error = e.toDataError())
             }
         }
+    }
+
+    fun toggleFavorite() {
+        viewModelScope.launch { repository.toggleFavorite(productId) }
     }
 
     companion object {

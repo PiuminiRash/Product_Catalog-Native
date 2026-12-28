@@ -25,10 +25,10 @@ class ProductListViewModel(
     private val loadStatus = MutableStateFlow(LoadStatus())
 
     val uiState: StateFlow<ProductListUiState> =
-        combine(repository.products, loadStatus) { products, status ->
+        combine(repository.products, repository.favoriteIds, loadStatus) { products, ids, status ->
             when {
                 products.isNotEmpty() ->
-                    ProductListUiState.Success(products, status.isLoading, status.error)
+                    ProductListUiState.Success(products, ids, status.isLoading, status.error)
                 status.isLoading -> ProductListUiState.Loading
                 status.error != null -> ProductListUiState.Error(status.error)
                 else -> ProductListUiState.Empty
@@ -58,6 +58,10 @@ class ProductListViewModel(
 
     fun onRefreshErrorShown() {
         loadStatus.update { it.copy(error = null) }
+    }
+
+    fun toggleFavorite(productId: Int) {
+        viewModelScope.launch { repository.toggleFavorite(productId) }
     }
 
     companion object {

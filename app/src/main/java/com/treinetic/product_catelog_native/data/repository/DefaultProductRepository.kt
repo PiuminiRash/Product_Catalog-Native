@@ -18,6 +18,11 @@ class DefaultProductRepository(
     override val products: Flow<List<Product>> =
         dao.observeProducts().map { list -> list.map(ProductEntity::toProduct) }
 
+    override val favorites: Flow<List<Product>> =
+        dao.observeFavorites().map { list -> list.map(ProductEntity::toProduct) }
+
+    override val favoriteIds: Flow<Set<Int>> = dao.observeFavoriteIds().map { it.toSet() }
+
     override fun observeProduct(id: Int): Flow<Product?> =
         dao.observeProduct(id).map { it?.toProduct() }
 
@@ -35,4 +40,6 @@ class DefaultProductRepository(
             dao.deleteProduct(id)
         }
     }
+
+    override suspend fun toggleFavorite(id: Int) = dao.toggleFavorite(id)
 }
