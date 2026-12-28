@@ -3,7 +3,6 @@ package com.treinetic.product_catelog_native.ui.productdetail
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,9 +30,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.treinetic.product_catelog_native.R
 import com.treinetic.product_catelog_native.data.model.Product
-import com.treinetic.product_catelog_native.ui.components.ProductImagePlaceholder
-import com.treinetic.product_catelog_native.ui.components.ProductRating
-import com.treinetic.product_catelog_native.ui.components.formatPrice
+import com.treinetic.product_catelog_native.ui.common.LoadingView
+import com.treinetic.product_catelog_native.ui.common.MessageView
+import com.treinetic.product_catelog_native.ui.components.PriceAndRating
+import com.treinetic.product_catelog_native.ui.components.ProductImage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -41,7 +41,7 @@ fun ProductDetailScreen(
     onBackClick: () -> Unit,
     viewModel: ProductDetailViewModel = viewModel(),
 ) {
-    val product by viewModel.product.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -64,14 +64,15 @@ fun ProductDetailScreen(
                 .padding(innerPadding),
             contentAlignment = Alignment.TopCenter,
         ) {
-            val currentProduct = product
-            if (currentProduct == null) {
-                Text(
-                    text = stringResource(R.string.product_not_found),
-                    modifier = Modifier.align(Alignment.Center),
+            when (val state = uiState) {
+                ProductDetailUiState.Loading -> LoadingView()
+                ProductDetailUiState.NotFound ->
+                    MessageView(message = stringResource(R.string.product_not_found))
+                is ProductDetailUiState.Error -> MessageView(
+                    message = stringResource(state.error.messageRes),
+                    onRetry = viewModel::load,
                 )
-            } else {
-                ProductDetailContent(currentProduct)
+                is ProductDetailUiState.Success -> ProductDetailContent(state.product)
             }
         }
     }
@@ -80,7 +81,6 @@ fun ProductDetailScreen(
 @Composable
 private fun ProductDetailContent(product: Product) {
     Column(
-        // Width is capped so text stays readable on tablets
         modifier = Modifier
             .verticalScroll(rememberScrollState())
             .widthIn(max = 600.dp)
@@ -88,7 +88,8 @@ private fun ProductDetailContent(product: Product) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ProductImagePlaceholder(
+        ProductImage(
+            url = product.thumbnail,
             iconSize = 96.dp,
             modifier = Modifier
                 .fillMaxWidth()
@@ -101,18 +102,12 @@ private fun ProductDetailContent(product: Product) {
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Row(
+        PriceAndRating(
+            price = product.price,
+            rating = product.rating,
+            priceStyle = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = formatPrice(product.price),
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            ProductRating(product.rating)
-        }
+        )
         Text(text = product.description, style = MaterialTheme.typography.bodyLarge)
     }
 }

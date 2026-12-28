@@ -21,7 +21,6 @@ fun AppNavHost() {
             SplashScreen(
                 onFinished = {
                     navController.navigate(Screen.ProductList.route) {
-                        // Back from the list must exit the app, not show the splash again
                         popUpTo(Screen.Splash.route) { inclusive = true }
                     }
                 },
@@ -30,7 +29,6 @@ fun AppNavHost() {
         composable(Screen.ProductList.route) { entry ->
             ProductListScreen(
                 onProductClick = { productId ->
-                    // Ignore taps while a transition is already running
                     if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                         navController.navigate(Screen.ProductDetail.createRoute(productId))
                     }

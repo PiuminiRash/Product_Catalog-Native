@@ -4,4 +4,8 @@
     <string name="back">Back</string>
     <string name="product_details">Product details</string>
     <string name="product_not_found">Product not found</string>
+    <string name="retry">Retry</string>
+    <string name="no_products">No products found. Pull down to refresh.</string>
+    <string name="error_no_internet">No internet connection. Check your network and try again.</string>
+    <string name="error_unknown">Something went wrong. Please try again.</string>
 </resources>

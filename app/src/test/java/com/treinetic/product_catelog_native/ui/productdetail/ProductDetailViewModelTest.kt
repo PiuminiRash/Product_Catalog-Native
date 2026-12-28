@@ -1,22 +1,38 @@
 package com.treinetic.product_catelog_native.ui.productdetail
 
 import androidx.lifecycle.SavedStateHandle
+import com.treinetic.product_catelog_native.FakeProductRepository
+import com.treinetic.product_catelog_native.MainDispatcherRule
+import com.treinetic.product_catelog_native.product
+import com.treinetic.product_catelog_native.ui.common.DataError
+import java.io.IOException
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Rule
 import org.junit.Test
 
 class ProductDetailViewModelTest {
 
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
+    private val repository = FakeProductRepository().apply { products = listOf(product(2)) }
+
     private fun viewModelFor(productId: Int) =
-        ProductDetailViewModel(SavedStateHandle(mapOf("productId" to productId)))
+        ProductDetailViewModel(SavedStateHandle(mapOf("productId" to productId)), repository)
 
     @Test
     fun knownId_exposesProduct() {
-        assertEquals(2, viewModelFor(2).product.value?.id)
+        assertEquals(ProductDetailUiState.Success(product(2)), viewModelFor(2).uiState.value)
     }
 
     @Test
-    fun unknownId_exposesNull() {
-        assertNull(viewModelFor(-1).product.value)
+    fun unknownId_isNotFound() {
+        assertEquals(ProductDetailUiState.NotFound, viewModelFor(-1).uiState.value)
+    }
+
+    @Test
+    fun noInternet_isError() {
+        repository.failure = IOException()
+        assertEquals(ProductDetailUiState.Error(DataError.NO_INTERNET), viewModelFor(2).uiState.value)
     }
 }

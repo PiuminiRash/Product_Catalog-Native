@@ -1,6 +1,5 @@
 package com.treinetic.product_catelog_native.navigation
 
-/** All destinations in the app and their routes. */
 sealed class Screen(val route: String) {
     data object Splash : Screen("splash")
     data object ProductList : Screen("products")
