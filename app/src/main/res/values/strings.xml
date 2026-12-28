@@ -1,4 +1,7 @@
 <resources>
     <string name="app_name">Product Catalog</string>
-    <string name="product_list_placeholder">Product list screen</string>
+    <string name="rating">Rating</string>
+    <string name="back">Back</string>
+    <string name="product_details">Product details</string>
+    <string name="product_not_found">Product not found</string>
 </resources>
