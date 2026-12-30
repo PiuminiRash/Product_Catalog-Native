@@ -1,0 +1,2 @@
+-keep class com.treinetic.product_catelog_native.data.remote.ProductDto { *; }
+-keep class com.treinetic.product_catelog_native.data.remote.ProductsResponse { *; }

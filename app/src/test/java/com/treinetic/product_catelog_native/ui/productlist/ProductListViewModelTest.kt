@@ -1,12 +1,17 @@
 package com.treinetic.product_catelog_native.ui.productlist
 
 import androidx.lifecycle.SavedStateHandle
-import com.treinetic.product_catelog_native.FakeProductRepository
 import com.treinetic.product_catelog_native.MainDispatcherRule
 import com.treinetic.product_catelog_native.data.model.Product
+import com.treinetic.product_catelog_native.data.repository.ProductRepository
 import com.treinetic.product_catelog_native.product
 import com.treinetic.product_catelog_native.ui.common.DataError
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
 import java.io.IOException
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -16,13 +21,23 @@ class ProductListViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val repository = FakeProductRepository()
+    private val savedProducts = MutableStateFlow<List<Product>>(emptyList())
+    private val savedFavoriteIds = MutableStateFlow<Set<Int>>(emptySet())
+
+    private val repository = mockk<ProductRepository>(relaxUnitFun = true) {
+        every { products } returns savedProducts
+        every { favoriteIds } returns savedFavoriteIds
+    }
 
     private val catalog = listOf(
         product(1, "Red Lipstick", "beauty"),
         product(2, "Red Shoes", "mens-shoes"),
         product(3, "Powder Canister", "beauty"),
     )
+
+    private fun apiReturns(products: List<Product>) {
+        coEvery { repository.refreshProducts() } answers { savedProducts.value = products }
+    }
 
     private fun createViewModel(savedState: SavedStateHandle = SavedStateHandle()) =
         ProductListViewModel(savedState, repository)
@@ -43,7 +58,7 @@ class ProductListViewModelTest {
 
     @Test
     fun load_success() {
-        repository.remote = listOf(product(1))
+        apiReturns(listOf(product(1)))
         val state = createViewModel().uiState.value
         assertEquals(success(listOf(product(1))), state)
     }
@@ -55,7 +70,7 @@ class ProductListViewModelTest {
 
     @Test
     fun noInternet_nothingSaved_isError() {
-        repository.failure = IOException()
+        coEvery { repository.refreshProducts() } throws IOException()
         assertEquals(
             ProductListUiState.Error(DataError.NO_INTERNET),
             createViewModel().uiState.value,
@@ -64,8 +79,8 @@ class ProductListViewModelTest {
 
     @Test
     fun noInternet_showsSavedProducts() {
-        repository.saved.value = listOf(product(1))
-        repository.failure = IOException()
+        savedProducts.value = listOf(product(1))
+        coEvery { repository.refreshProducts() } throws IOException()
         assertEquals(
             success(listOf(product(1)), refreshError = DataError.NO_INTERNET),
             createViewModel().uiState.value,
@@ -74,35 +89,48 @@ class ProductListViewModelTest {
 
     @Test
     fun retry_afterError_loadsProducts() {
-        repository.failure = IOException()
+        coEvery { repository.refreshProducts() } throws IOException()
         val viewModel = createViewModel()
-        repository.failure = null
-        repository.remote = listOf(product(1))
+        apiReturns(listOf(product(1)))
         viewModel.refresh()
         assertEquals(success(listOf(product(1))), viewModel.uiState.value)
     }
 
     @Test
-    fun toggleFavorite_marksProduct() {
-        repository.remote = listOf(product(1))
+    fun refreshError_isClearedAfterShown() {
+        savedProducts.value = listOf(product(1))
+        coEvery { repository.refreshProducts() } throws IOException()
         val viewModel = createViewModel()
-        viewModel.toggleFavorite(1)
+        viewModel.onRefreshErrorShown()
+        assertEquals(success(listOf(product(1))), viewModel.uiState.value)
+    }
+
+    @Test
+    fun favoriteProducts_areMarked() {
+        apiReturns(listOf(product(1)))
+        savedFavoriteIds.value = setOf(1)
         assertEquals(
             success(listOf(product(1)), favoriteIds = setOf(1)),
-            viewModel.uiState.value,
+            createViewModel().uiState.value,
         )
     }
 
     @Test
+    fun toggleFavorite_callsRepository() {
+        createViewModel().toggleFavorite(1)
+        coVerify(exactly = 1) { repository.toggleFavorite(1) }
+    }
+
+    @Test
     fun categories_areUniqueAndSorted() {
-        repository.remote = catalog
+        apiReturns(catalog)
         val state = createViewModel().uiState.value as ProductListUiState.Success
         assertEquals(listOf("beauty", "mens-shoes"), state.categories)
     }
 
     @Test
     fun search_ignoresCaseAndOuterSpaces() {
-        repository.remote = catalog
+        apiReturns(catalog)
         val viewModel = createViewModel()
         viewModel.onSearchQueryChange("  rEd ")
         assertEquals(listOf(1, 2), viewModel.shownIds())
@@ -110,7 +138,7 @@ class ProductListViewModelTest {
 
     @Test
     fun searchAndCategory_workTogether() {
-        repository.remote = catalog
+        apiReturns(catalog)
         val viewModel = createViewModel()
         viewModel.onSearchQueryChange("red")
         viewModel.onCategorySelected("beauty")
@@ -119,7 +147,7 @@ class ProductListViewModelTest {
 
     @Test
     fun clearingFilters_showsAllProducts() {
-        repository.remote = catalog
+        apiReturns(catalog)
         val viewModel = createViewModel()
         viewModel.onSearchQueryChange("red")
         viewModel.onCategorySelected("beauty")
@@ -130,7 +158,7 @@ class ProductListViewModelTest {
 
     @Test
     fun search_withoutMatch_showsNoProducts() {
-        repository.remote = catalog
+        apiReturns(catalog)
         val viewModel = createViewModel()
         viewModel.onSearchQueryChange("laptop")
         assertEquals(emptyList<Int>(), viewModel.shownIds())
@@ -138,17 +166,17 @@ class ProductListViewModelTest {
 
     @Test
     fun selectedCategory_missingAfterRefresh_showsAllProducts() {
-        repository.remote = catalog
+        apiReturns(catalog)
         val viewModel = createViewModel()
         viewModel.onCategorySelected("mens-shoes")
-        repository.remote = catalog.filter { it.category == "beauty" }
+        apiReturns(catalog.filter { it.category == "beauty" })
         viewModel.refresh()
         assertEquals(listOf(1, 3), viewModel.shownIds())
     }
 
     @Test
     fun filters_areRestoredFromSavedState() {
-        repository.remote = catalog
+        apiReturns(catalog)
         val savedState = SavedStateHandle()
         createViewModel(savedState).apply {
             onSearchQueryChange("red")

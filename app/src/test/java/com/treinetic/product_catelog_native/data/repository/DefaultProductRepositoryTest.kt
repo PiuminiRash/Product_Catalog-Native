@@ -6,6 +6,8 @@ import com.treinetic.product_catelog_native.data.local.ProductEntity
 import com.treinetic.product_catelog_native.data.remote.ProductApi
 import com.treinetic.product_catelog_native.data.remote.ProductDto
 import com.treinetic.product_catelog_native.data.remote.ProductsResponse
+import io.mockk.coEvery
+import io.mockk.mockk
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -20,21 +22,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.HttpException
 import retrofit2.Response
-
-private class FakeApi : ProductApi {
-    var list: List<ProductDto>? = emptyList()
-    var failure: Throwable? = null
-
-    override suspend fun getProducts(limit: Int): ProductsResponse {
-        failure?.let { throw it }
-        return ProductsResponse(list)
-    }
-
-    override suspend fun getProduct(id: Int): ProductDto {
-        failure?.let { throw it }
-        return list?.find { it.id == id } ?: throw httpError(404)
-    }
-}
 
 private fun httpError(code: Int) = HttpException(Response.error<Any>(code, "".toResponseBody()))
 
@@ -61,58 +48,62 @@ private class FakeDao : ProductDao {
 
 class DefaultProductRepositoryTest {
 
-    private val api = FakeApi()
+    private val api = mockk<ProductApi>()
     private val repository = DefaultProductRepository(api, FakeDao())
 
     private fun dto(id: Int, title: String = "Product $id") =
         ProductDto(id, title, "Description", "beauty", 9.99, 2.5, "url")
 
+    private fun apiReturns(vararg products: ProductDto) {
+        coEvery { api.getProducts(any()) } returns ProductsResponse(products.toList())
+    }
+
     private suspend fun savedTitles() = repository.products.first().map { it.title }
 
     @Test
     fun refresh_savesApiProducts() = runTest {
-        api.list = listOf(dto(1, "Mascara"))
+        apiReturns(dto(1, "Mascara"))
         repository.refreshProducts()
         assertEquals(listOf("Mascara"), savedTitles())
     }
 
     @Test
     fun refresh_twice_noDuplicates_andDropsRemovedItems() = runTest {
-        api.list = listOf(dto(1), dto(2), dto(1))
+        apiReturns(dto(1), dto(2), dto(1))
         repository.refreshProducts()
-        api.list = listOf(dto(1))
+        apiReturns(dto(1))
         repository.refreshProducts()
         assertEquals(listOf("Product 1"), savedTitles())
     }
 
     @Test
     fun refresh_offline_keepsSavedProducts() = runTest {
-        api.list = listOf(dto(1))
+        apiReturns(dto(1))
         repository.refreshProducts()
-        api.failure = IOException()
+        coEvery { api.getProducts(any()) } throws IOException()
         assertThrows(IOException::class.java) { runBlocking { repository.refreshProducts() } }
         assertEquals(listOf("Product 1"), savedTitles())
     }
 
     @Test
     fun refresh_skipsBrokenItems() = runTest {
-        api.list = listOf(dto(1), ProductDto(null, null, null, null, null, null, null))
+        apiReturns(dto(1), ProductDto(null, null, null, null, null, null, null))
         repository.refreshProducts()
         assertEquals(listOf("Product 1"), savedTitles())
     }
 
     @Test
     fun refresh_emptyResponse_keepsSavedProducts() = runTest {
-        api.list = listOf(dto(1))
+        apiReturns(dto(1))
         repository.refreshProducts()
-        api.list = null
+        coEvery { api.getProducts(any()) } returns ProductsResponse(null)
         repository.refreshProducts()
         assertEquals(listOf("Product 1"), savedTitles())
     }
 
     @Test
     fun refresh_keepsFavorites() = runTest {
-        api.list = listOf(dto(1), dto(2))
+        apiReturns(dto(1), dto(2))
         repository.refreshProducts()
         repository.toggleFavorite(2)
         repository.refreshProducts()
@@ -127,17 +118,26 @@ class DefaultProductRepositoryTest {
     }
 
     @Test
-    fun refreshProduct_404_removesSavedCopy() = runTest {
-        api.list = listOf(dto(1))
+    fun refreshProduct_updatesSavedCopy() = runTest {
+        apiReturns(dto(1, "Old title"))
         repository.refreshProducts()
-        api.list = emptyList()
+        coEvery { api.getProduct(1) } returns dto(1, "New title")
+        repository.refreshProduct(1)
+        assertEquals(listOf("New title"), savedTitles())
+    }
+
+    @Test
+    fun refreshProduct_404_removesSavedCopy() = runTest {
+        apiReturns(dto(1))
+        repository.refreshProducts()
+        coEvery { api.getProduct(1) } throws httpError(404)
         repository.refreshProduct(1)
         assertTrue(savedTitles().isEmpty())
     }
 
     @Test
     fun refreshProduct_serverError_throws() {
-        api.failure = httpError(500)
+        coEvery { api.getProduct(1) } throws httpError(500)
         assertThrows(HttpException::class.java) { runBlocking { repository.refreshProduct(1) } }
     }
 }
