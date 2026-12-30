@@ -8,6 +8,8 @@ sealed interface ProductListUiState {
 
     data class Success(
         val products: List<Product>,
+        val categories: List<String> = emptyList(),
+        val selectedCategory: String? = null,
         val favoriteIds: Set<Int> = emptySet(),
         val isRefreshing: Boolean = false,
         val refreshError: DataError? = null,

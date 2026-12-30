@@ -13,8 +13,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.treinetic.product_catelog_native.R
 import com.treinetic.product_catelog_native.ui.common.LoadingView
 import com.treinetic.product_catelog_native.ui.common.MessageView
@@ -25,7 +25,7 @@ import com.treinetic.product_catelog_native.ui.components.ProductGrid
 fun FavoritesScreen(
     onProductClick: (Int) -> Unit,
     onBackClick: () -> Unit,
-    viewModel: FavoritesViewModel = viewModel(factory = FavoritesViewModel.Factory),
+    viewModel: FavoritesViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 

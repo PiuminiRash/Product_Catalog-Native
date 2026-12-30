@@ -26,8 +26,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.treinetic.product_catelog_native.R
 import com.treinetic.product_catelog_native.data.model.Product
 import com.treinetic.product_catelog_native.ui.common.LoadingView
@@ -35,12 +35,13 @@ import com.treinetic.product_catelog_native.ui.common.MessageView
 import com.treinetic.product_catelog_native.ui.components.FavoriteButton
 import com.treinetic.product_catelog_native.ui.components.PriceAndRating
 import com.treinetic.product_catelog_native.ui.components.ProductImage
+import com.treinetic.product_catelog_native.ui.components.toCategoryLabel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProductDetailScreen(
     onBackClick: () -> Unit,
-    viewModel: ProductDetailViewModel = viewModel(factory = ProductDetailViewModel.Factory),
+    viewModel: ProductDetailViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -107,7 +108,7 @@ private fun ProductDetailContent(product: Product) {
         )
         Text(text = product.title, style = MaterialTheme.typography.headlineSmall)
         Text(
-            text = product.category.replaceFirstChar { it.uppercase() },
+            text = product.category.toCategoryLabel(),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

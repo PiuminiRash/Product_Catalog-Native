@@ -15,8 +15,8 @@ import kotlinx.coroutines.test.setMain
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 
-fun product(id: Int, title: String = "Product $id") =
-    Product(id, title, "Description", "category", 10.0, 4.0, "https://example.com/$id.png")
+fun product(id: Int, title: String = "Product $id", category: String = "category") =
+    Product(id, title, "Description", category, 10.0, 4.0, "https://example.com/$id.png")
 
 class FakeProductRepository : ProductRepository {
     var remote: List<Product> = emptyList()

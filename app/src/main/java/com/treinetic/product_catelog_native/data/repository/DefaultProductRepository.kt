@@ -6,11 +6,12 @@ import com.treinetic.product_catelog_native.data.local.toEntity
 import com.treinetic.product_catelog_native.data.model.Product
 import com.treinetic.product_catelog_native.data.remote.ProductApi
 import java.net.HttpURLConnection.HTTP_NOT_FOUND
+import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import retrofit2.HttpException
 
-class DefaultProductRepository(
+class DefaultProductRepository @Inject constructor(
     private val api: ProductApi,
     private val dao: ProductDao,
 ) : ProductRepository {

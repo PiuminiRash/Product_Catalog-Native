@@ -2,17 +2,15 @@ package com.treinetic.product_catelog_native.ui.productdetail
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.treinetic.product_catelog_native.data.model.Product
 import com.treinetic.product_catelog_native.data.repository.ProductRepository
 import com.treinetic.product_catelog_native.navigation.Screen
 import com.treinetic.product_catelog_native.ui.common.DataError
 import com.treinetic.product_catelog_native.ui.common.LoadStatus
-import com.treinetic.product_catelog_native.ui.common.productRepository
 import com.treinetic.product_catelog_native.ui.common.toDataError
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,7 +26,8 @@ sealed interface ProductDetailUiState {
     data class Error(val error: DataError) : ProductDetailUiState
 }
 
-class ProductDetailViewModel(
+@HiltViewModel
+class ProductDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: ProductRepository,
 ) : ViewModel() {
@@ -70,11 +69,5 @@ class ProductDetailViewModel(
 
     fun toggleFavorite() {
         viewModelScope.launch { repository.toggleFavorite(productId) }
-    }
-
-    companion object {
-        val Factory = viewModelFactory {
-            initializer { ProductDetailViewModel(createSavedStateHandle(), productRepository) }
-        }
     }
 }
