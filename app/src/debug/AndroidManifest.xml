@@ -6,13 +6,7 @@
             android:name=".CrashTestActivity"
             android:exported="true"
             android:label="@string/crash_test"
-            android:taskAffinity="">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:taskAffinity="" />
     </application>
 
 </manifest>

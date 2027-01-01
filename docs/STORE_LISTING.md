@@ -33,9 +33,7 @@ Please test: open the app, search for a product, add a favorite, then open the a
 
 ### Version 1.1 (versionCode 2)
 
-Replace this with the real changes in the second build.
-
-- Test of the update process
+- New design: new colours, two-column product list and a new favorites screen
 
 Please test: install the update and check that your favorites are still there.
 

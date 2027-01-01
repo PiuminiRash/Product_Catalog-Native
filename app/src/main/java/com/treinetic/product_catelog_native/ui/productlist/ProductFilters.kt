@@ -5,13 +5,16 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -22,6 +25,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.treinetic.product_catelog_native.R
 import com.treinetic.product_catelog_native.ui.components.toCategoryLabel
+
+private val FieldShape = RoundedCornerShape(14.dp)
+private val ChipShape = RoundedCornerShape(10.dp)
 
 @Composable
 fun SearchField(
@@ -52,7 +58,12 @@ fun SearchField(
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
         singleLine = true,
-        shape = CircleShape,
+        shape = FieldShape,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+        ),
     )
 }
 
@@ -69,19 +80,36 @@ fun CategoryFilter(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
-            FilterChip(
-                selected = selectedCategory == null,
+            CategoryChip(
+                label = stringResource(R.string.all_categories),
+                isSelected = selectedCategory == null,
                 onClick = { onCategorySelected(null) },
-                label = { Text(stringResource(R.string.all_categories)) },
             )
         }
         items(categories, key = { it }) { category ->
             val isSelected = category == selectedCategory
-            FilterChip(
-                selected = isSelected,
+            CategoryChip(
+                label = category.toCategoryLabel(),
+                isSelected = isSelected,
                 onClick = { onCategorySelected(if (isSelected) null else category) },
-                label = { Text(category.toCategoryLabel()) },
             )
         }
     }
+}
+
+@Composable
+private fun CategoryChip(label: String, isSelected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = isSelected,
+        onClick = onClick,
+        label = { Text(label) },
+        shape = ChipShape,
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            labelColor = MaterialTheme.colorScheme.onSurface,
+            selectedContainerColor = MaterialTheme.colorScheme.primary,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+        ),
+        border = null,
+    )
 }

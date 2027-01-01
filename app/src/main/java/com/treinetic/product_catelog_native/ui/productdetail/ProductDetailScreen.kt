@@ -6,11 +6,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,7 +36,6 @@ import com.treinetic.product_catelog_native.R
 import com.treinetic.product_catelog_native.data.model.Product
 import com.treinetic.product_catelog_native.ui.common.LoadingView
 import com.treinetic.product_catelog_native.ui.common.MessageView
-import com.treinetic.product_catelog_native.ui.components.FavoriteButton
 import com.treinetic.product_catelog_native.ui.components.PriceAndRating
 import com.treinetic.product_catelog_native.ui.components.ProductImage
 import com.treinetic.product_catelog_native.ui.components.toCategoryLabel
@@ -57,15 +60,12 @@ fun ProductDetailScreen(
                         )
                     }
                 },
-                actions = {
-                    (uiState as? ProductDetailUiState.Success)?.let { state ->
-                        FavoriteButton(
-                            isFavorite = state.isFavorite,
-                            onClick = viewModel::toggleFavorite,
-                        )
-                    }
-                },
             )
+        },
+        bottomBar = {
+            (uiState as? ProductDetailUiState.Success)?.let { state ->
+                FavoriteBar(isFavorite = state.isFavorite, onClick = viewModel::toggleFavorite)
+            }
         },
     ) { innerPadding ->
         Box(
@@ -103,21 +103,60 @@ private fun ProductDetailContent(product: Product) {
             iconSize = 96.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(240.dp)
-                .clip(RoundedCornerShape(16.dp)),
+                .height(300.dp)
+                .clip(RoundedCornerShape(20.dp)),
         )
-        Text(text = product.title, style = MaterialTheme.typography.headlineSmall)
         Text(
             text = product.category.toCategoryLabel(),
+            modifier = Modifier.padding(top = 4.dp),
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.secondary,
         )
+        Text(text = product.title, style = MaterialTheme.typography.headlineSmall)
         PriceAndRating(
             price = product.price,
             rating = product.rating,
-            priceStyle = MaterialTheme.typography.headlineMedium,
+            priceStyle = MaterialTheme.typography.titleLarge,
             modifier = Modifier.fillMaxWidth(),
         )
-        Text(text = product.description, style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = product.description,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun FavoriteBar(isFavorite: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Button(
+            onClick = onClick,
+            modifier = Modifier
+                .widthIn(max = 600.dp)
+                .fillMaxWidth()
+                .heightIn(min = 52.dp),
+            shape = RoundedCornerShape(14.dp),
+        ) {
+            Icon(
+                painter = painterResource(
+                    if (isFavorite) R.drawable.ic_favorite else R.drawable.ic_favorite_border,
+                ),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = stringResource(
+                    if (isFavorite) R.string.remove_from_favorites else R.string.add_to_favorites,
+                ),
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
     }
 }

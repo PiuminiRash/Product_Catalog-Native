@@ -18,7 +18,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.treinetic.product_catelog_native.R
 import com.treinetic.product_catelog_native.ui.common.LoadingView
 import com.treinetic.product_catelog_native.ui.common.MessageView
-import com.treinetic.product_catelog_native.ui.components.ProductGrid
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,11 +53,10 @@ fun FavoritesScreen(
                 message = stringResource(R.string.no_favorites),
                 modifier = contentModifier,
             )
-            is FavoritesUiState.Success -> ProductGrid(
+            is FavoritesUiState.Success -> FavoritesList(
                 products = state.products,
-                favoriteIds = state.products.map { it.id }.toSet(),
                 onProductClick = onProductClick,
-                onFavoriteClick = viewModel::toggleFavorite,
+                onRemoveClick = viewModel::toggleFavorite,
                 modifier = contentModifier,
             )
         }

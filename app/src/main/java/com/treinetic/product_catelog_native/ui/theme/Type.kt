@@ -1,17 +1,16 @@
 package com.treinetic.product_catelog_native.ui.theme
 
 import androidx.compose.material3.Typography
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
+
+private val Default = Typography()
 
 val Typography = Typography(
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.5.sp
-    )
+    headlineMedium = Default.headlineMedium.copy(fontFamily = FontFamily.Serif),
+    headlineSmall = Default.headlineSmall.copy(fontFamily = FontFamily.Serif),
+    titleLarge = Default.titleLarge.copy(
+        fontFamily = FontFamily.Serif,
+        fontWeight = FontWeight.Medium,
+    ),
 )
